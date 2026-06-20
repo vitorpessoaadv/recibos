@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Recibos — Vitor Pessoa Advocacia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --az:#1B3A5C;--azm:#2E6DA4;--azc:#D6E4F0;--azcc:#EEF5FB;
+  --dou:#C8A951;--vd:#1E7E34;--vdbg:#D4EDDA;--vdtx:#155724;
+  --vmbg:#F8D7DA;--vmtx:#721C24;--vm:#C0392B;
+  --ybg:#FFF3CD;--ytx:#856404;--bd:#dee2e6;
+}
+body{background:#f0f4f8;font-family:Arial,sans-serif;padding:16px}
+.app{max-width:760px;margin:0 auto}
+.hdr{background:var(--az);border-radius:10px 10px 0 0;padding:14px 20px}
+.hdr h1{font-size:15px;font-weight:700;color:#fff;letter-spacing:.3px}
+.hdr p{font-size:10px;color:rgba(255,255,255,.6);margin-top:3px}
+.hdr-sub{display:flex;align-items:center;gap:6px;margin-top:6px}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#aaa;flex-shrink:0;transition:background .3s}
+.sync-dot.ok{background:#4caf50}
+.sync-dot.err{background:#f44336}
+.sync-dot.loading{background:#C8A951;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sync-txt{font-size:10px;color:rgba(255,255,255,.7)}
+.hdr-gold{background:var(--dou);height:3px}
+.nav{display:flex;background:#f0f4f8;border:1px solid var(--bd);border-top:none}
+.nav button{flex:1;padding:10px 4px;border:none;background:none;cursor:pointer;font-size:11px;font-weight:700;color:#666;border-bottom:3px solid transparent;transition:all .2s}
+.nav button.active{color:var(--az);border-bottom-color:var(--az);background:#fff}
+.panel{display:none;border:1px solid var(--bd);border-top:none;border-radius:0 0 10px 10px;background:#fff}
+.panel.active{display:block}
+.sec{background:var(--azm);color:#fff;font-size:11px;font-weight:700;padding:7px 14px;letter-spacing:.4px}
+.fg{display:grid;grid-template-columns:1fr 1fr}
+.f{padding:8px 12px;border-bottom:1px solid var(--azcc)}
+.f.full{grid-column:1/-1}
+.f label{display:block;font-size:10px;font-weight:700;color:var(--az);margin-bottom:3px;text-transform:uppercase;letter-spacing:.3px}
+.f input,.f select{width:100%;border:1px solid var(--bd);border-radius:5px;padding:6px 8px;font-size:12px;color:#222;background:#fff}
+.f input:focus,.f select:focus{outline:2px solid var(--azm)}
+.f input[readonly]{background:var(--azcc);color:var(--az);font-weight:700;cursor:default}
+.cpnl{display:none;padding:10px 12px;background:var(--azcc);border-bottom:1px solid #b3d0e8;gap:6px;flex-wrap:wrap}
+.cpnl.vis{display:flex}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;border:1px solid}
+.c-az{background:var(--azcc);color:#0C447C;border-color:#b3d0e8}
+.c-y{background:var(--ybg);color:var(--ytx);border-color:#e0c96a}
+.c-g{background:var(--vdbg);color:var(--vdtx);border-color:#b5d6b2}
+.spnl{display:none;margin:6px 12px;padding:10px 12px;border-radius:8px;border:2px solid}
+.spnl.vis{display:block}
+.spnl.dev{background:var(--vmbg);border-color:#f1adb5}
+.spnl.quit{background:var(--vdbg);border-color:#b5d6b2}
+.spt{font-size:11px;font-weight:700;margin-bottom:6px}
+.spt.dev{color:var(--vmtx)}.spt.quit{color:var(--vdtx)}
+.spg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.spi{background:#fff;border-radius:5px;padding:6px 8px;text-align:center;border:1px solid rgba(0,0,0,.08)}
+.spi .v{font-size:13px;font-weight:700}
+.spi .l{font-size:9px;color:#666;margin-top:2px}
+.tog-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--ybg);border-bottom:1px solid #e0c96a}
+.tog-row label{font-size:11px;font-weight:700;color:var(--ytx)}
+.sw{position:relative;width:38px;height:20px;cursor:pointer;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sl{position:absolute;inset:0;background:#ccc;border-radius:20px;transition:.3s}
+.sl:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.3s}
+.sw input:checked+.sl{background:var(--vd)}
+.sw input:checked+.sl:before{left:21px}
+.btn-emit{width:100%;padding:12px;background:var(--az);color:#fff;border:none;border-radius:0 0 10px 10px;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s}
+.btn-emit:hover{background:#243f63}
+.btn-emit:disabled{background:#999;cursor:not-allowed}
+.alerta{margin:8px 12px;padding:8px 12px;border-radius:6px;font-size:11px;display:none}
+.alerta.show{display:block;background:var(--ybg);color:var(--ytx);border:1px solid #e0c96a}
+.alerta.err{background:var(--vmbg);color:var(--vmtx);border:1px solid #f1adb5}
+.loading-bar{display:none;padding:12px 16px;text-align:center;font-size:12px;color:var(--az);background:var(--azcc);border-bottom:1px solid #b3d0e8}
+.loading-bar.show{display:block}
+.rwrap{padding:14px}
+.rpaper{background:#fff;border:1.5px solid #ccc;border-radius:6px;overflow:hidden;font-family:"Times New Roman",Times,serif}
+.tim-top{background:var(--az);padding:14px 20px}
+.tim-nome{font-size:16px;font-weight:700;color:#fff;letter-spacing:1px;text-align:center}
+.tim-sub{font-size:9px;color:rgba(255,255,255,.65);letter-spacing:2.5px;text-transform:uppercase;text-align:center;margin-top:3px}
+.tim-sep{width:100px;height:1px;background:var(--dou);margin:7px auto}
+.tim-cnpj{font-size:9px;color:rgba(255,255,255,.5);text-align:center}
+.tim-gold{background:var(--dou);height:4px}
+.rtit-bloco{text-align:center;padding:13px 20px 10px;border-bottom:1px solid #e8e8e8}
+.rtit-bloco h2{font-size:14px;font-weight:700;color:var(--az);letter-spacing:.5px;text-transform:uppercase}
+.rtit-linha{width:80px;height:2px;background:var(--dou);margin:5px auto 0}
+.rbody{padding:14px 22px;font-size:12px;line-height:1.8;color:#1a1a1a;text-align:justify}
+.rvalores{margin:12px 0;border:1.5px solid var(--az);border-radius:6px;overflow:hidden}
+.rv-head{background:var(--az);color:#fff;font-size:10px;font-weight:700;padding:5px 12px;letter-spacing:.5px;font-family:Arial,sans-serif}
+.rv-row{display:flex;border-bottom:1px solid var(--azcc)}
+.rv-row:last-child{border-bottom:none}
+.rv-lbl{background:var(--azc);color:var(--az);font-size:10px;font-weight:700;padding:7px 12px;width:52%;text-align:right;display:flex;align-items:center;justify-content:flex-end;border-right:1px solid #b3d0e8;font-family:Arial,sans-serif}
+.rv-val{font-size:13px;font-weight:700;padding:7px 14px;flex:1;text-align:center;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}
+.rv-g{color:var(--vdtx);background:var(--vdbg)}
+.rv-r{color:var(--vmtx);background:var(--vmbg)}
+.rv-h{color:#aaa;font-style:italic;font-weight:400;font-size:11px}
+.rloc{text-align:center;font-size:12px;color:#444;padding:10px 20px;font-style:italic}
+.rassin{display:flex;flex-direction:column;align-items:center;padding:12px 20px 20px}
+.assin-esp{height:48px}
+.assin-ln{width:240px;border-top:1.5px solid var(--az);margin:0 auto;padding-top:7px;text-align:center}
+.assin-nm{font-size:12px;font-weight:700;color:var(--az);letter-spacing:.5px;font-family:Arial,sans-serif;text-transform:uppercase}
+.assin-oab{font-size:11px;color:#444;margin-top:3px;font-family:Arial,sans-serif;font-weight:700}
+.assin-soc{font-size:10px;color:#666;font-style:italic;margin-top:2px;font-family:Arial,sans-serif}
+.tim-gold2{background:var(--dou);height:3px}
+.tim-foot{background:var(--az);padding:6px 16px;display:flex;align-items:center;justify-content:space-between}
+.tf-txt{font-size:8.5px;color:rgba(255,255,255,.55);font-family:Arial,sans-serif}
+.tf-right{font-size:8px;color:rgba(255,255,255,.4);text-align:right;font-family:Arial,sans-serif}
+.btn-print{display:block;margin-top:10px;padding:10px;background:var(--az);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;width:100%}
+.btn-print:hover{background:#243f63}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.sc{background:#f4f7fb;border-radius:7px;padding:10px;text-align:center}
+.sc .n{font-size:20px;font-weight:700;color:var(--az)}
+.sc .l{font-size:10px;color:#666;margin-top:2px}
+.hist-actions{display:flex;justify-content:flex-end;padding:0 12px 8px}
+.btn-refresh{padding:6px 14px;background:#fff;color:var(--az);border:1.5px solid var(--az);border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px}
+.btn-refresh:hover{background:var(--azcc)}
+.cli-lista{padding:0 12px 12px}
+.cli-card{border:1px solid var(--bd);border-radius:8px;margin-bottom:8px;overflow:hidden;transition:box-shadow .2s}
+.cli-card:hover{box-shadow:0 2px 8px rgba(27,58,92,.15)}
+.cli-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;background:#fff;transition:background .15s}
+.cli-header:hover{background:var(--azcc)}
+.cli-header-left{display:flex;align-items:center;gap:10px}
+.cli-avatar{width:36px;height:36px;border-radius:50%;background:var(--az);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.cli-name{font-size:13px;font-weight:700;color:var(--az)}
+.cli-cpf{font-size:10px;color:#888;margin-top:1px}
+.cli-header-right{display:flex;align-items:center;gap:8px}
+.cli-chevron{font-size:14px;color:#aaa;transition:transform .25s}
+.cli-chevron.open{transform:rotate(180deg)}
+.cli-detalhe{display:none;border-top:1px solid var(--azcc)}
+.cli-detalhe.open{display:block}
+.cli-resumo{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--azcc)}
+.cr-item{padding:10px 14px;text-align:center;border-right:1px solid var(--azcc)}
+.cr-item:last-child{border-right:none}
+.cr-val{font-size:15px;font-weight:700}
+.cr-lbl{font-size:10px;color:#888;margin-top:2px}
+.cli-barra-titulo{background:var(--az);color:#fff;font-size:10px;font-weight:700;padding:5px 14px;letter-spacing:.4px}
+.parc-progress{padding:12px 14px;border-bottom:1px solid var(--azcc)}
+.prog-label{display:flex;justify-content:space-between;font-size:11px;color:#555;margin-bottom:6px}
+.prog-bar{height:8px;background:#e8e8e8;border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:width .4s}
+.cli-table{width:100%;border-collapse:collapse;font-size:11px}
+.cli-table th{background:var(--azcc);color:var(--az);padding:7px 10px;text-align:left;font-weight:700}
+.cli-table td{padding:7px 10px;border-bottom:1px solid var(--azcc)}
+.cli-table tr:last-child td{border-bottom:none}
+.cli-table tr:hover td{background:#f8fbff}
+.sb{display:inline-block;padding:3px 8px;border-radius:10px;font-size:10px;font-weight:700;white-space:nowrap}
+.sq{background:var(--vdbg);color:var(--vdtx)}
+.sp2{background:var(--ybg);color:var(--ytx)}
+.su{background:#cfe2ff;color:#084298}
+.cg{display:none;align-items:center;gap:10px;padding:10px 14px;background:var(--az);color:#fff;font-size:12px;border-radius:0 0 10px 10px}
+.cg.vis{display:flex}
+.cg strong{font-size:18px}
+.btn-del{padding:3px 7px;background:#fff;color:var(--vm);border:1px solid var(--vm);border-radius:5px;font-size:10px;cursor:pointer}
+.empty{text-align:center;padding:28px;color:#aaa;font-size:12px}
+.mwrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center}
+.mwrap.open{display:flex}
+.modal{background:#fff;border-radius:10px;padding:24px;max-width:340px;width:90%;text-align:center}
+.modal h3{color:var(--vd);font-size:15px;margin-bottom:8px}
+.modal p{font-size:12px;color:#555;margin-bottom:16px}
+.mbts{display:flex;gap:8px;justify-content:center}
+.bsec{padding:8px 16px;background:#fff;color:var(--az);border:1.5px solid var(--az);border-radius:6px;font-size:12px;font-weight:700;cursor:pointer}
+.bprim{padding:8px 16px;background:var(--az);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer}
+@media print{
+  body{background:#fff;padding:0}
+  .hdr,.nav,.btn-emit,.stats,.cli-lista,.cg,.mwrap,.hist-actions,
+  #panel-emitir,#panel-historico,.rwrap .btn-print,.loading-bar{display:none!important}
+  .panel{border:none!important;border-radius:0!important}
+  .panel.active{display:block!important}
+  .rwrap{padding:0!important}
+  .rpaper{border:none!important;box-shadow:none!important}
+  @page{margin:10mm}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="hdr">
+  <h1><i class="ti ti-file-invoice"></i> Vitor Dhieimi Silva Pessoa — Sistema de Recibos</h1>
+  <p>Sociedade Individual de Advocacia &nbsp;·&nbsp; CNPJ: 60.939.701/0001-12 &nbsp;·&nbsp; Comodoro/MT</p>
+  <div class="hdr-sub">
+    <div class="sync-dot loading" id="sync-dot"></div>
+    <span class="sync-txt" id="sync-txt">Conectando ao Google Sheets...</span>
+  </div>
+</div>
+<div class="hdr-gold"></div>
+
+<div class="nav">
+  <button class="active" onclick="ST('emitir')"><i class="ti ti-plus"></i> Emitir Recibo</button>
+  <button onclick="ST('recibo')"><i class="ti ti-file-text"></i> Recibo Gerado</button>
+  <button onclick="ST('historico')"><i class="ti ti-list-details"></i> Histórico</button>
+</div>
+
+<div class="panel active" id="panel-emitir">
+  <div class="loading-bar" id="lb-emitir"><i class="ti ti-loader"></i> Salvando na nuvem...</div>
+  <div class="sec">DADOS DO CLIENTE</div>
+  <div class="fg">
+    <div class="f full"><label>Nome Completo</label><input id="N" type="text" placeholder="Nome completo do cliente" oninput="onC()"></div>
+    <div class="f"><label>CPF</label><input id="C" type="text" placeholder="000.000.000-00" oninput="fCPF(this);onC()" maxlength="14"></div>
+    <div class="f"><label>Cidade / UF</label><input id="CI" type="text" value="Comodoro/MT"></div>
+    <div class="f full"><label>CEP</label><input id="CE" type="text" placeholder="78310-000"></div>
+  </div>
+  <div class="cpnl" id="cpnl"></div>
+  <div class="spnl" id="spnl"></div>
+  <div class="sec" style="margin-top:2px">DADOS DOS HONORÁRIOS</div>
+  <div class="fg">
+    <div class="f full"><label>Benefício INSS Aprovado</label>
+      <select id="B">
+        <option value="">— Selecione —</option>
+        <option>Aposentadoria por Invalidez</option>
+        <option>Aposentadoria por Idade</option>
+        <option>Aposentadoria por Tempo de Contribuição</option>
+        <option>Auxílio-Doença</option>
+        <option>Auxílio-Acidente</option>
+        <option>BPC/LOAS - Idoso</option>
+        <option>BPC/LOAS - Pessoa com Deficiência</option>
+        <option>Pensão por Morte</option>
+        <option>Salário-Maternidade</option>
+        <option>Revisão de Benefício</option>
+        <option>Outro</option>
+      </select>
+    </div>
+    <div class="f"><label>Valor Total dos Honorários (R$)</label><input id="HT" type="number" min="0" step="0.01" placeholder="0,00" oninput="rc()"></div>
+    <div class="f"><label>Total de Parcelas</label><input id="NP" type="number" min="1" value="1" oninput="rc()"></div>
+    <div class="f"><label>Valor Pago Neste Recibo (R$)</label><input id="VP" type="number" min="0" step="0.01" placeholder="0,00" oninput="rc()"></div>
+    <div class="f"><label>Nº desta Parcela (automático)</label><input id="NPA" type="number" value="1" readonly></div>
+    <div class="f full"><label>Saldo Devedor Após Este Pagamento (uso interno)</label><input id="NS" type="text" readonly></div>
+  </div>
+  <div class="tog-row">
+    <label>Mostrar saldo no recibo impresso?</label>
+    <label class="sw"><input type="checkbox" id="TS" onchange="uT()"><span class="sl"></span></label>
+    <span id="TL" style="font-size:11px;font-weight:700;color:var(--ytx)">NÃO</span>
+  </div>
+  <div class="f full" style="border:none;background:var(--azcc);border-bottom:1px solid #b3d0e8">
+    <label>Data do Recibo (automática)</label>
+    <input id="DT" type="text" readonly>
+  </div>
+  <div class="alerta" id="AL"></div>
+  <button class="btn-emit" id="btn-emit" onclick="EM()"><i class="ti ti-receipt"></i> GERAR RECIBO</button>
+</div>
+
+<div class="panel" id="panel-recibo">
+  <div id="RC"><div class="empty"><i class="ti ti-file-off" style="font-size:28px;display:block;margin-bottom:8px"></i>Nenhum recibo gerado ainda.</div></div>
+</div>
+
+<div class="panel" id="panel-historico">
+  <div class="stats">
+    <div class="sc"><div class="n" id="ST2">0</div><div class="l">Recibos emitidos</div></div>
+    <div class="sc"><div class="n" id="SR">R$&nbsp;0</div><div class="l">Total recebido</div></div>
+    <div class="sc"><div class="n" id="SS">R$&nbsp;0</div><div class="l">Saldo em aberto</div></div>
+  </div>
+  <div class="hist-actions">
+    <button class="btn-refresh" onclick="carregarDados(true)"><i class="ti ti-refresh"></i> Atualizar</button>
+  </div>
+  <div class="loading-bar" id="lb-hist"><i class="ti ti-loader"></i> Carregando dados da nuvem...</div>
+  <div class="cli-lista" id="cli-lista"><div class="empty">Carregando...</div></div>
+  <div class="cg" id="CG">
+    <i class="ti ti-receipt"></i>
+    <div><strong id="CGN">0</strong> recibos emitidos no total</div>
+    <div style="margin-left:auto;font-size:10px;opacity:.7">Google Sheets <i class="ti ti-brand-google"></i></div>
+  </div>
+</div>
+</div>
+
+<div class="mwrap" id="MW">
+  <div class="modal">
+    <i class="ti ti-circle-check" style="font-size:40px;color:var(--vd);display:block;margin-bottom:10px"></i>
+    <h3>Recibo Gerado!</h3><p id="MM"></p>
+    <div class="mbts">
+      <button class="bsec" onclick="cM();ST('historico')">Ver Histórico</button>
+      <button class="bprim" onclick="cM();ST('recibo')">Ver Recibo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbxosPaKWsYojmUbElGuiAiDUTAR1mCslBD75EVeaFcms7rI3SNYCz6RIo7TTeuVVw4jow/exec';
+let DB=[];
+
+function setSyncStatus(s,msg){
+  document.getElementById('sync-dot').className='sync-dot '+s;
+  document.getElementById('sync-txt').textContent=msg;
+}
+
+async function apiGet(){
+  const r=await fetch(API,{method:'GET',mode:'cors'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+async function apiPost(payload){
+  const r=await fetch(API,{method:'POST',mode:'cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+async function carregarDados(show){
+  if(show){
+    document.getElementById('lb-hist').classList.add('show');
+    document.getElementById('cli-lista').innerHTML='<div class="empty"><i class="ti ti-loader" style="font-size:24px;display:block;margin-bottom:8px"></i>Carregando da nuvem...</div>';
+  }
+  setSyncStatus('loading','Sincronizando com Google Sheets...');
+  try{
+    DB=await apiGet();
+    setSyncStatus('ok','Conectado ao Google Sheets · '+DB.length+' registro(s)');
+    document.getElementById('lb-hist').classList.remove('show');
+    rH();
+  }catch(e){
+    setSyncStatus('err','Erro de conexão — verifique a internet');
+    document.getElementById('lb-hist').classList.remove('show');
+    document.getElementById('cli-lista').innerHTML='<div class="empty" style="color:var(--vmtx)"><i class="ti ti-wifi-off" style="font-size:28px;display:block;margin-bottom:8px"></i>Não foi possível carregar os dados.<br>Verifique sua conexão e tente novamente.</div>';
+  }
+}
+
+function ST(t){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+  const idx={emitir:0,recibo:1,historico:2}[t];
+  document.querySelectorAll('.nav button')[idx].classList.add('active');
+  if(t==='historico')rH();
+}
+
+function fCPF(el){
+  let v=el.value.replace(/\D/g,'').slice(0,11);
+  v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3}\.\d{3})(\d)/,'$1.$2').replace(/(\d{3}\.\d{3}\.\d{3})(\d)/,'$1-$2');
+  el.value=v;
+}
+
+function M(v){return 'R$ '+parseFloat(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function dH(){
+  const d=new Date();
+  const mo=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  return String(d.getDate()).padStart(2,'0')+' de '+mo[d.getMonth()]+' de '+d.getFullYear();
+}
+function dI(){
+  const d=new Date();
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+}
+
+document.getElementById('DT').value=dH();
+
+function gH(cpf){return DB.filter(r=>r.cpf===cpf);}
+
+function initials(nome){
+  const p=nome.trim().split(' ').filter(Boolean);
+  if(p.length>=2)return(p[0][0]+p[p.length-1][0]).toUpperCase();
+  return nome.slice(0,2).toUpperCase();
+}
+
+function onC(){
+  const cpf=document.getElementById('C').value.trim();
+  const cp=document.getElementById('cpnl');
+  const sp=document.getElementById('spnl');
+  if(cpf.length<14){cp.className='cpnl';sp.className='spnl';document.getElementById('NPA').value=1;rc();return;}
+  const hist=gH(cpf);
+  if(!hist.length){cp.className='cpnl';sp.className='spnl';document.getElementById('NPA').value=1;rc();return;}
+  const ul=hist[hist.length-1];
+  const tH=ul.honorarioTotal||0;
+  const tP=hist.reduce((s,r)=>s+(r.valorPago||0),0);
+  const sd=tH-tP;
+  const np=hist.length+1;
+  if(!document.getElementById('N').value&&ul.nome)document.getElementById('N').value=ul.nome;
+  if(!document.getElementById('B').value&&ul.beneficio)document.getElementById('B').value=ul.beneficio;
+  if(parseFloat(document.getElementById('HT').value||0)===0)document.getElementById('HT').value=tH;
+  if(parseInt(document.getElementById('NP').value||1)===1)document.getElementById('NP').value=ul.totalParcelas;
+  if(!document.getElementById('CI').value&&ul.cidade)document.getElementById('CI').value=ul.cidade;
+  if(!document.getElementById('CE').value&&ul.cep)document.getElementById('CE').value=ul.cep;
+  document.getElementById('NPA').value=np;
+  cp.className='cpnl vis';
+  cp.innerHTML='<span class="chip c-az"><i class="ti ti-user-check"></i> Cliente cadastrado</span><span class="chip c-y"><i class="ti ti-receipt"></i> '+hist.length+' recibo(s) anterior(es)</span><span class="chip c-g"><i class="ti ti-arrow-right"></i> Este será o '+np+'º pagamento</span>';
+  const q=sd<=0;
+  sp.className='spnl vis '+(q?'quit':'dev');
+  sp.innerHTML='<div class="spt '+(q?'quit':'dev')+'">'+(q?'HONORÁRIOS QUITADOS':'SITUAÇÃO FINANCEIRA DO CLIENTE')+'</div><div class="spg"><div class="spi"><div class="v" style="color:var(--az)">'+M(tH)+'</div><div class="l">Total contratado</div></div><div class="spi"><div class="v" style="color:var(--vdtx)">'+M(tP)+'</div><div class="l">Total já pago</div></div><div class="spi"><div class="v" style="color:'+(q?'var(--vdtx)':'var(--vmtx)')+'">'+( q?'QUITADO':M(sd))+'</div><div class="l">Saldo devedor atual</div></div></div>';
+  rc();
+}
+
+function rc(){
+  const cpf=document.getElementById('C').value.trim();
+  const p=parseFloat(document.getElementById('VP').value)||0;
+  const h=parseFloat(document.getElementById('HT').value)||0;
+  const jp=gH(cpf).reduce((s,r)=>s+(r.valorPago||0),0);
+  const nv=h-(jp+p);
+  const el=document.getElementById('NS');
+  if(!h&&!p){el.value='';el.style.background='var(--azcc)';el.style.color='var(--az)';return;}
+  if(nv<=0){el.value='QUITADO APÓS ESTE PAGAMENTO';el.style.background='var(--vdbg)';el.style.color='var(--vdtx)';}
+  else{el.value=M(nv)+' restante após este pagamento';el.style.background='var(--vmbg)';el.style.color='var(--vmtx)';}
+}
+
+function uT(){
+  const c=document.getElementById('TS').checked;
+  const l=document.getElementById('TL');
+  l.textContent=c?'SIM':'NÃO';l.style.color=c?'var(--vdtx)':'var(--ytx)';
+}
+
+async function EM(){
+  const nome=document.getElementById('N').value.trim();
+  const cpf=document.getElementById('C').value.trim();
+  const cidade=document.getElementById('CI').value.trim();
+  const cep=document.getElementById('CE').value.trim();
+  const benef=document.getElementById('B').value;
+  const hon=parseFloat(document.getElementById('HT').value)||0;
+  const nparc=parseInt(document.getElementById('NP').value)||1;
+  const pago=parseFloat(document.getElementById('VP').value)||0;
+  const ms=document.getElementById('TS').checked;
+  const al=document.getElementById('AL');
+  al.className='alerta';
+  if(!nome||!cpf||!benef||pago<=0){al.className='alerta show';al.textContent='Preencha: Nome, CPF, Benefício e Valor Pago (maior que zero).';return;}
+  const btn=document.getElementById('btn-emit');
+  btn.disabled=true;btn.textContent='Salvando na nuvem...';
+  document.getElementById('lb-emitir').classList.add('show');
+  setSyncStatus('loading','Salvando recibo no Google Sheets...');
+  try{
+    const hist=gH(cpf);
+    const np=hist.length+1;
+    const jp=hist.reduce((s,r)=>s+(r.valorPago||0),0);
+    const ns=Math.max(0,hon-(jp+pago));
+    const id=DB.length>0?Math.max(...DB.map(r=>r.id))+1:1;
+    const reg={action:'insert',id,cpf,nome,cidade,cep,beneficio:benef,honorarioTotal:hon,totalParcelas:nparc,valorPago:pago,numParcela:np,saldoApos:ns,mostrarSaldo:ms,dataISO:dI(),dataExtenso:dH()};
+    await apiPost(reg);
+    const salvo={...reg};delete salvo.action;
+    DB.push(salvo);
+    setSyncStatus('ok','Salvo no Google Sheets · '+DB.length+' registro(s)');
+    rR(salvo);ST('recibo');
+    document.getElementById('MM').innerHTML='<strong>'+nome+'</strong><br>'+np+'º pagamento de '+nparc+' · '+M(pago)+'<br>Saldo: <strong>'+(ns<=0?'QUITADO':M(ns))+'</strong><br><small>Recibo nº <strong>#'+id+'</strong> · Salvo na nuvem</small>';
+    document.getElementById('MW').classList.add('open');
+    lp();
+  }catch(e){
+    al.className='alerta show err';al.textContent='Erro ao salvar na nuvem. Verifique sua conexão e tente novamente.';
+    setSyncStatus('err','Erro ao salvar — verifique a conexão');
+  }finally{
+    btn.disabled=false;btn.innerHTML='<i class="ti ti-receipt"></i> GERAR RECIBO';
+    document.getElementById('lb-emitir').classList.remove('show');
+  }
+}
+
+function lp(){
+  ['N','C','CE','HT','VP'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('B').value='';
+  document.getElementById('NP').value='1';document.getElementById('NPA').value='1';
+  const ns=document.getElementById('NS');ns.value='';ns.style.background='var(--azcc)';ns.style.color='var(--az)';
+  document.getElementById('CI').value='Comodoro/MT';
+  document.getElementById('TS').checked=false;
+  document.getElementById('TL').textContent='NÃO';document.getElementById('TL').style.color='var(--ytx)';
+  document.getElementById('cpnl').className='cpnl';document.getElementById('spnl').className='spnl';
+  document.getElementById('AL').className='alerta';document.getElementById('DT').value=dH();
+}
+
+function cM(){document.getElementById('MW').classList.remove('open');}
+
+function rR(r){
+  const sr=r.mostrarSaldo
+    ?'<div class="rv-row"><div class="rv-lbl">SALDO DEVEDOR REMANESCENTE</div><div class="rv-val '+(r.saldoApos<=0?'rv-g':'rv-r')+'">'+(r.saldoApos<=0?'QUITADO':M(r.saldoApos))+'</div></div>'
+    :'<div class="rv-row"><div class="rv-lbl">SALDO DEVEDOR REMANESCENTE</div><div class="rv-val rv-h">— não informado —</div></div>';
+  document.getElementById('RC').innerHTML='<div class="rwrap"><div class="rpaper"><div class="tim-top"><div class="tim-nome">VITOR DHIEIMI SILVA PESSOA</div><div class="tim-sub">Advocacia e Consultoria Jurídica</div><div class="tim-sep"></div><div class="tim-cnpj">CNPJ: 60.939.701/0001-12 &nbsp;·&nbsp; Sociedade Individual de Advocacia &nbsp;·&nbsp; Comodoro/MT</div></div><div class="tim-gold"></div><div class="rtit-bloco"><h2>Recibo de Pagamento de Honorários Advocatícios</h2><div class="rtit-linha"></div></div><div class="rbody"><p>DECLARO QUE RECEBI de <strong>'+r.nome+'</strong>, inscrito no CPF/MF sob o n.º <strong>'+r.cpf+'</strong>, residente na cidade de <strong>'+r.cidade+'</strong>'+(r.cep?', CEP: <strong>'+r.cep+'</strong>':'')+', a quantia de <strong>'+M(r.valorPago)+'</strong> referente ao contrato de prestação de serviços advocatícios em ação de <strong>'+r.beneficio+'</strong>.</p><div class="rvalores"><div class="rv-head">DEMONSTRATIVO DE VALORES</div><div class="rv-row"><div class="rv-lbl">VALOR TOTAL DOS HONORÁRIOS</div><div class="rv-val">'+M(r.honorarioTotal)+'</div></div><div class="rv-row"><div class="rv-lbl">NÚMERO DA PARCELA</div><div class="rv-val">'+r.numParcela+'º de '+r.totalParcelas+'</div></div><div class="rv-row"><div class="rv-lbl">VALOR RECEBIDO NESTE ATO</div><div class="rv-val rv-g">'+M(r.valorPago)+'</div></div>'+sr+'</div><p>Por ser a expressão da verdade, assino o presente.</p></div><div class="rloc">'+r.cidade+', '+r.dataExtenso+'</div><div class="rassin"><div class="assin-esp"></div><div class="assin-ln"><div class="assin-nm">Vitor Dhieimi Silva Pessoa</div><div class="assin-oab">OAB/MT 34.196/O</div><div class="assin-soc">Sociedade Individual de Advocacia</div></div></div><div class="tim-gold2"></div><div class="tim-foot"><div class="tf-txt">Vitor Dhieimi Silva Pessoa &nbsp;·&nbsp; OAB/MT 34.196/O &nbsp;·&nbsp; Sociedade Individual de Advocacia</div><div class="tf-right">Recibo nº #'+r.id+' &nbsp;·&nbsp; '+r.dataISO+' &nbsp;·&nbsp; CNPJ 60.939.701/0001-12</div></div></div><button class="btn-print" onclick="window.print()"><i class="ti ti-printer"></i>&nbsp; Imprimir / Salvar como PDF</button></div>';
+}
+
+async function delRec(id){
+  if(!confirm('Excluir este registro da nuvem?'))return;
+  setSyncStatus('loading','Excluindo registro...');
+  try{
+    await apiPost({action:'delete',id});
+    DB=DB.filter(r=>r.id!==id);
+    setSyncStatus('ok','Conectado · '+DB.length+' registro(s)');rH();
+  }catch(e){setSyncStatus('err','Erro ao excluir');alert('Erro ao excluir. Verifique sua conexão.');}
+}
+
+function verRecibo(id){const r=DB.find(x=>x.id===id);if(!r)return;rR(r);ST('recibo');}
+
+function toggleCliente(id){
+  const el=document.getElementById('det-'+id);
+  const ch=document.getElementById('ch-'+id);
+  if(!el)return;
+  const aberto=el.classList.contains('open');
+  document.querySelectorAll('.cli-detalhe').forEach(d=>d.classList.remove('open'));
+  document.querySelectorAll('.cli-chevron').forEach(c=>c.classList.remove('open'));
+  if(!aberto){el.classList.add('open');ch.classList.add('open');}
+}
+
+function rH(){
+  const lista=document.getElementById('cli-lista');
+  const cg=document.getElementById('CG');
+  if(!DB.length){
+    lista.innerHTML='<div class="empty"><i class="ti ti-inbox" style="font-size:28px;display:block;margin-bottom:8px"></i>Nenhum registro ainda.</div>';
+    cg.className='cg';['ST2','SR','SS'].forEach(id=>document.getElementById(id).textContent=id==='ST2'?'0':'R$ 0');return;
+  }
+  const porCpf={};
+  DB.forEach(r=>{if(!porCpf[r.cpf])porCpf[r.cpf]={nome:r.nome,cpf:r.cpf,registros:[]};porCpf[r.cpf].registros.push(r);});
+  const clientes=Object.values(porCpf);
+  const totRec=DB.reduce((s,r)=>s+(r.valorPago||0),0);
+  const totSaldo=clientes.reduce((s,cli)=>{const ul=cli.registros[cli.registros.length-1];return s+(ul.saldoApos>0?ul.saldoApos:0);},0);
+  document.getElementById('ST2').textContent=DB.length;
+  document.getElementById('SR').textContent=M(totRec);
+  document.getElementById('SS').textContent=M(totSaldo);
+  document.getElementById('CGN').textContent=DB.length;
+  cg.className='cg vis';
+  lista.innerHTML=clientes.map(cli=>{
+    const regs=cli.registros;const ul=regs[regs.length-1];
+    const tH=ul.honorarioTotal||0;const tP=regs.reduce((s,r)=>s+(r.valorPago||0),0);
+    const sd=Math.max(0,tH-tP);const pagas=regs.length;const total=ul.totalParcelas||1;
+    const pct=Math.min(100,Math.round((pagas/total)*100));const quitado=sd<=0;
+    const ini=initials(cli.nome);const sid=cli.cpf.replace(/\D/g,'');
+    let stTag,stCls;
+    if(quitado){stTag='Quitado';stCls='sq';}else if(pagas>=total){stTag='Última parc.';stCls='su';}
+    else{stTag=(total-pagas)+' parc. restante(s)';stCls='sp2';}
+    const linhas=regs.map(r=>'<tr><td style="font-weight:700;color:var(--az)">#'+r.id+'</td><td>'+r.numParcela+'ª de '+r.totalParcelas+'</td><td>'+r.dataISO+'</td><td style="text-align:right;color:var(--vdtx);font-weight:700">'+M(r.valorPago)+'</td><td style="text-align:right;font-weight:700;color:'+(r.saldoApos<=0?'var(--vdtx)':'var(--vmtx)')+'">'+( r.saldoApos<=0?'QUITADO':M(r.saldoApos))+'</td><td><button class="btn-del" onclick="verRecibo('+r.id+')" style="color:var(--az);border-color:var(--az)" title="Ver recibo"><i class="ti ti-eye"></i></button> <button class="btn-del" onclick="delRec('+r.id+')" title="Excluir"><i class="ti ti-trash"></i></button></td></tr>').join('');
+    return '<div class="cli-card"><div class="cli-header" onclick="toggleCliente(''+sid+'')"><div class="cli-header-left"><div class="cli-avatar">'+ini+'</div><div><div class="cli-name">'+cli.nome+'</div><div class="cli-cpf">CPF: '+cli.cpf+' &nbsp;·&nbsp; '+ul.beneficio+'</div></div></div><div class="cli-header-right"><span class="sb '+stCls+'">'+stTag+'</span><i class="ti ti-chevron-down cli-chevron" id="ch-'+sid+'"></i></div></div><div class="cli-detalhe" id="det-'+sid+'"><div class="cli-resumo"><div class="cr-item"><div class="cr-val" style="color:var(--az)">'+M(tH)+'</div><div class="cr-lbl">Total contratado</div></div><div class="cr-item"><div class="cr-val" style="color:var(--vdtx)">'+M(tP)+'</div><div class="cr-lbl">Total pago</div></div><div class="cr-item"><div class="cr-val" style="color:'+(quitado?'var(--vdtx)':'var(--vmtx)')+'">'+( quitado?'QUITADO':M(sd))+'</div><div class="cr-lbl">Saldo devedor</div></div></div><div class="parc-progress"><div class="prog-label"><span>'+pagas+' de '+total+' parcela(s) pagas</span><span style="font-weight:700;color:'+(pct>=100?'var(--vdtx)':'var(--az)')+'">'+pct+'%</span></div><div class="prog-bar"><div class="prog-fill" style="width:'+pct+'%;background:'+(pct>=100?'var(--vd)':'var(--azm)')+'"></div></div></div><div class="cli-barra-titulo">HISTÓRICO DE PAGAMENTOS</div><table class="cli-table"><thead><tr><th>Recibo</th><th>Parcela</th><th>Data</th><th style="text-align:right">Valor Pago</th><th style="text-align:right">Saldo Dev.</th><th></th></tr></thead><tbody>'+linhas+'</tbody></table></div></div>';
+  }).join('');
+}
+
+carregarDados(true);
+</script>
+</body>
+</html>
